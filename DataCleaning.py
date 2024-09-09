@@ -88,6 +88,43 @@ final_count_new = len(df_filtered_q3_new)
 observations_dropped_q3_new = initial_count_new - final_count_new
 print(observations_dropped_q3_new)
 
+# Renaming variables with simplified names
+simplified_renaming_final = {
+    'participant.label': 'participant_id',
+    'participant.framing': 'framing_group',
+    'session.code': 'session_id',
+    'session.config.participation_fee': 'participation_fee',
+    'session.config.name': 'session_name',
+    'section_one.1.player.framing': 'checkframing',
+    'section_one.1.player.q5': 'support_gm_ban',
+    'section_one.1.player.q6': 'perceived_support_others',
+    'section_one.1.player.q7': 'importance_cultural_factors',
+    'section_one.1.player.q8': 'protect_native_maize',
+    'section_one.1.player.q9': 'health_risks_gm',
+    'section_one.1.player.q10': 'environmental_risks_gm',
+    'section_one.1.player.q11': 'familiarity_gmo',
+    'section_one.1.player.q12': 'importance_info_rights',
+    'section_one.1.player.q13': 'importance_cultural_identity',
+    'section_one.1.player.q1': 'pre_existing_attitude_gmos',
+    'section_one.1.player.q2': 'importance_maize_culture',
+    'section_one.1.player.q3': 'attention_check',
+    'section_one.1.player.q4': 'manipulation_check',
+    'section_two.1.player.q14': 'age',
+    'section_two.1.player.q15': 'gender',
+    'section_two.1.player.q16': 'education',
+    'section_two.1.player.q17': 'employment',
+    'section_two.1.player.q18': 'marital_status',
+    'section_two.1.player.q19': 'children_in_household',
+    'section_two.1.player.q20': 'political_preference',
+    'section_two.1.player.q21': 'location',
+    'section_two.1.player.q22': 'urban_or_rural',
+    'payment_info.1.player.commentmore': 'comments_ban',
+    'total_time_taken': 'time_spent'
+}
+
+# Apply the renaming
+df_renamed_final = df_filtered_q3_new.rename(columns=simplified_renaming_final)
+
 # Save the cleaned and processed dataset to a CSV file
 output_file_path = 'processed_experiment_data.csv'
-df_filtered_q3_new.to_csv(output_file_path, index=False)
+df_renamed_final.to_csv(output_file_path, index=False)
