@@ -78,6 +78,16 @@ df_final_dropped = df_final.drop(columns=columns_to_drop)
 remaining_columns_count = len(df_final_dropped.columns)
 print(remaining_columns_count)
 
+# Filter based on Q3 being answered as '2' (correct answer)
+correct_answer_q3_new = 2
+df_filtered_q3_new = df_final_dropped[df_final_dropped['section_one.1.player.q3'] == correct_answer_q3_new]
+
+# Calculate how many observations were dropped
+initial_count_new = len(df_final_dropped)
+final_count_new = len(df_filtered_q3_new)
+observations_dropped_q3_new = initial_count_new - final_count_new
+print(observations_dropped_q3_new)
+
 # Save the cleaned and processed dataset to a CSV file
 output_file_path = 'processed_experiment_data.csv'
-df_final_dropped.to_csv(output_file_path, index=False)
+df_filtered_q3_new.to_csv(output_file_path, index=False)
