@@ -1,58 +1,56 @@
 # Data Cleaning file
 import pandas as pd
 
-file_path = "all_apps_wide_2024-09-06.csv"
-df = pd.read_csv(file_path)
+# File paths for both rounds
+file_path_round_1 = "all_apps_wide_2024-09-06.csv"
+file_path_round_2 = "all_apps_wide_2024-09-10.csv"
+time_file_path_round_1 = "PageTimes-2024-09-06.csv"
+time_file_path_round_2 = "PageTimes-2024-09-10.csv"
 
-print(df.head())
-print(df.describe())
-print(df.columns.tolist())
+# Load datasets for both rounds
+df_round_1 = pd.read_csv(file_path_round_1)
+df_round_2 = pd.read_csv(file_path_round_2)
 
-# Drop observations where 'participant._index_in_pages' is not equal to 14 -people who did not finish-
-df_filtered = df[df['participant._index_in_pages'] == 14]
+# Step 1: Filter observations where 'participant._index_in_pages' is equal to 14 (people who finished the experiment)
+df_filtered_round_1 = df_round_1[df_round_1['participant._index_in_pages'] == 14]
+df_filtered_round_2 = df_round_2[df_round_2['participant._index_in_pages'] == 14]
 
-# Calculate the number of observations before and after filtering
-original_count = len(df)
-filtered_count = len(df_filtered)
-# Calculate how many observations were dropped
-observations_dropped_didnotfinish = original_count - filtered_count
+# Time data loading for both rounds
+time_data_round_1 = pd.read_csv(time_file_path_round_1)
+time_data_round_2 = pd.read_csv(time_file_path_round_2)
 
-# Load the CSV file that contains the time each participant took in answering the experiment
-time_file_path = "PageTimes-2024-09-06.csv"
-time_data = pd.read_csv(time_file_path)
+# Convert 'epoch_time_completed' from seconds to minutes
+time_data_round_1['epoch_time_completed'] = time_data_round_1['epoch_time_completed'] / 60
+time_data_round_2['epoch_time_completed'] = time_data_round_2['epoch_time_completed'] / 60
 
-# Inspect the time data to understand its structure
-time_data.head()
-
-# Calculate total time taken by each participant
-# First, group the data by participant and find the difference between the max and min 'epoch_time_completed'
-
-# Convert 'epoch_time_completed' from seconds to minutes for easier calculation
-time_data['epoch_time_completed'] = time_data['epoch_time_completed'] / 60  # converting from seconds to minutes
-
-# Group by 'participant_id_in_session' and calculate the time difference for each participant
-time_spent_per_participant = time_data.groupby('participant_id_in_session')['epoch_time_completed'].agg(
+# Group by 'participant_id_in_session' and calculate total time taken for each participant
+time_spent_per_participant_round_1 = time_data_round_1.groupby('participant_id_in_session')['epoch_time_completed'].agg(
     total_time_taken=lambda x: max(x) - min(x)
 ).reset_index()
 
-# Merge this time data with the original dataset on 'participant.id_in_session'
-df_merged = pd.merge(df_filtered, time_spent_per_participant, left_on='participant.id_in_session',
-                     right_on='participant_id_in_session')
+time_spent_per_participant_round_2 = time_data_round_2.groupby('participant_id_in_session')['epoch_time_completed'].agg(
+    total_time_taken=lambda x: max(x) - min(x)
+).reset_index()
 
-# Filter out participants who took less than 3 minutes or more than 30 minutes
-df_final = df_merged[(df_merged['total_time_taken'] >= 3) & (df_merged['total_time_taken'] <= 30)]
+# Merge time data with filtered datasets
+df_merged_round_1 = pd.merge(df_filtered_round_1, time_spent_per_participant_round_1, left_on='participant.id_in_session',
+                             right_on='participant_id_in_session')
+df_merged_round_2 = pd.merge(df_filtered_round_2, time_spent_per_participant_round_2, left_on='participant.id_in_session',
+                             right_on='participant_id_in_session')
 
-# Calculate the number of observations before and after the final filtering
-initial_filtered_count = len(df_filtered)  # After filtering for participant._index_in_pages == 14
-final_count = len(df_final)  # After applying time-based filters
+# Step 2: Filter participants who took less than 3 minutes or more than 30 minutes
+df_final_round_1 = df_merged_round_1[(df_merged_round_1['total_time_taken'] >= 3) & (df_merged_round_1['total_time_taken'] <= 30)]
+df_final_round_2 = df_merged_round_2[(df_merged_round_2['total_time_taken'] >= 3) & (df_merged_round_2['total_time_taken'] <= 30)]
 
-# Calculate how many observations were dropped due to the time filter
-observations_dropped_due_to_time = initial_filtered_count - final_count
-print(observations_dropped_didnotfinish)
-print(observations_dropped_due_to_time)
-print(final_count)
+# Step 3: Filter based on Q3 being answered correctly (correct answer = 2)
+correct_answer_q3 = 2
+df_filtered_q3_round_1 = df_final_round_1[df_final_round_1['section_one.1.player.q3'] == correct_answer_q3]
+df_filtered_q3_round_2 = df_final_round_2[df_final_round_2['section_one.1.player.q3'] == correct_answer_q3]
 
-# List of variables (columns) to drop -unnecessary variables-
+# Combine the final cleaned datasets from both rounds
+df_combined_final = pd.concat([df_filtered_q3_round_1, df_filtered_q3_round_2], ignore_index=True)
+
+# Dropping unnecessary columns
 columns_to_drop = [
     'participant.id_in_session', 'participant.code', 'participant._is_bot', 'participant._index_in_pages',
     'participant._max_page_index', 'participant._current_app_name', 'participant._current_page_name',
@@ -71,22 +69,7 @@ columns_to_drop = [
     'payment_info.1.group.id_in_subsession', 'participant_id_in_session'
 ]
 
-# Drop the specified columns
-df_final_dropped = df_final.drop(columns=columns_to_drop)
-
-# Count the number of remaining columns
-remaining_columns_count = len(df_final_dropped.columns)
-print(remaining_columns_count)
-
-# Filter based on Q3 being answered as '2' (correct answer)
-correct_answer_q3_new = 2
-df_filtered_q3_new = df_final_dropped[df_final_dropped['section_one.1.player.q3'] == correct_answer_q3_new]
-
-# Calculate how many observations were dropped
-initial_count_new = len(df_final_dropped)
-final_count_new = len(df_filtered_q3_new)
-observations_dropped_q3_new = initial_count_new - final_count_new
-print(observations_dropped_q3_new)
+df_final_dropped = df_combined_final.drop(columns=columns_to_drop)
 
 # Renaming variables with simplified names
 simplified_renaming_final = {
@@ -122,8 +105,7 @@ simplified_renaming_final = {
     'total_time_taken': 'time_spent'
 }
 
-# Apply the renaming
-df_renamed_final = df_filtered_q3_new.rename(columns=simplified_renaming_final)
+df_renamed_final = df_final_dropped.rename(columns=simplified_renaming_final)
 
 # Save the cleaned and processed dataset to a CSV file
 output_file_path = 'processed_experiment_data.csv'
