@@ -1,27 +1,33 @@
 # Data Cleaning file
 import pandas as pd
 
-# File paths for both rounds
+# File paths for all three rounds
 file_path_round_1 = "all_apps_wide_2024-09-06.csv"
 file_path_round_2 = "all_apps_wide_2024-09-10.csv"
+file_path_round_3 = "all_apps_wide_2024-09-12.csv"
 time_file_path_round_1 = "PageTimes-2024-09-06.csv"
 time_file_path_round_2 = "PageTimes-2024-09-10.csv"
+time_file_path_round_3 = "PageTimes-2024-09-12.csv"
 
-# Load datasets for both rounds
+# Load datasets for all three rounds
 df_round_1 = pd.read_csv(file_path_round_1)
 df_round_2 = pd.read_csv(file_path_round_2)
+df_round_3 = pd.read_csv(file_path_round_3)
 
 # Step 1: Filter observations where 'participant._index_in_pages' is equal to 14 (people who finished the experiment)
 df_filtered_round_1 = df_round_1[df_round_1['participant._index_in_pages'] == 14]
 df_filtered_round_2 = df_round_2[df_round_2['participant._index_in_pages'] == 14]
+df_filtered_round_3 = df_round_3[df_round_3['participant._index_in_pages'] == 14]
 
-# Time data loading for both rounds
+# Load time data for all three rounds
 time_data_round_1 = pd.read_csv(time_file_path_round_1)
 time_data_round_2 = pd.read_csv(time_file_path_round_2)
+time_data_round_3 = pd.read_csv(time_file_path_round_3)
 
-# Convert 'epoch_time_completed' from seconds to minutes
+# Convert 'epoch_time_completed' from seconds to minutes for all rounds
 time_data_round_1['epoch_time_completed'] = time_data_round_1['epoch_time_completed'] / 60
 time_data_round_2['epoch_time_completed'] = time_data_round_2['epoch_time_completed'] / 60
+time_data_round_3['epoch_time_completed'] = time_data_round_3['epoch_time_completed'] / 60
 
 # Group by 'participant_id_in_session' and calculate total time taken for each participant
 time_spent_per_participant_round_1 = time_data_round_1.groupby('participant_id_in_session')['epoch_time_completed'].agg(
@@ -32,23 +38,31 @@ time_spent_per_participant_round_2 = time_data_round_2.groupby('participant_id_i
     total_time_taken=lambda x: max(x) - min(x)
 ).reset_index()
 
-# Merge time data with filtered datasets
+time_spent_per_participant_round_3 = time_data_round_3.groupby('participant_id_in_session')['epoch_time_completed'].agg(
+    total_time_taken=lambda x: max(x) - min(x)
+).reset_index()
+
+# Merge the time data with the filtered datasets for each round
 df_merged_round_1 = pd.merge(df_filtered_round_1, time_spent_per_participant_round_1, left_on='participant.id_in_session',
                              right_on='participant_id_in_session')
 df_merged_round_2 = pd.merge(df_filtered_round_2, time_spent_per_participant_round_2, left_on='participant.id_in_session',
+                             right_on='participant_id_in_session')
+df_merged_round_3 = pd.merge(df_filtered_round_3, time_spent_per_participant_round_3, left_on='participant.id_in_session',
                              right_on='participant_id_in_session')
 
 # Step 2: Filter participants who took less than 3 minutes or more than 30 minutes
 df_final_round_1 = df_merged_round_1[(df_merged_round_1['total_time_taken'] >= 3) & (df_merged_round_1['total_time_taken'] <= 30)]
 df_final_round_2 = df_merged_round_2[(df_merged_round_2['total_time_taken'] >= 3) & (df_merged_round_2['total_time_taken'] <= 30)]
+df_final_round_3 = df_merged_round_3[(df_merged_round_3['total_time_taken'] >= 3) & (df_merged_round_3['total_time_taken'] <= 30)]
 
 # Step 3: Filter based on Q3 being answered correctly (correct answer = 2)
 correct_answer_q3 = 2
 df_filtered_q3_round_1 = df_final_round_1[df_final_round_1['section_one.1.player.q3'] == correct_answer_q3]
 df_filtered_q3_round_2 = df_final_round_2[df_final_round_2['section_one.1.player.q3'] == correct_answer_q3]
+df_filtered_q3_round_3 = df_final_round_3[df_final_round_3['section_one.1.player.q3'] == correct_answer_q3]
 
-# Combine the final cleaned datasets from both rounds
-df_combined_final = pd.concat([df_filtered_q3_round_1, df_filtered_q3_round_2], ignore_index=True)
+# Combine the final cleaned datasets from all three rounds
+df_combined_final = pd.concat([df_filtered_q3_round_1, df_filtered_q3_round_2, df_filtered_q3_round_3], ignore_index=True)
 
 # Dropping unnecessary columns
 columns_to_drop = [
